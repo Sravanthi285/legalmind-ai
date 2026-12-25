@@ -1,0 +1,27 @@
+[
+  {
+    "question": "How long does the Mutual NDA remain effective from the Effective Date?",
+    "ground_truth": "The Agreement remains effective for two (2) years from the Effective Date unless terminated earlier.",
+    "expected_source": "sample_nda.md"
+  },
+  {
+    "question": "What is the survival period for general business information and trade secrets in Section 4.2?",
+    "ground_truth": "Confidentiality obligations for general business information survive for three (3) years after termination, while trade secret obligations survive indefinitely as long as they remain a trade secret.",
+    "expected_source": "sample_nda.md"
+  },
+  {
+    "question": "How much prior written notice is required to terminate the NDA, and how soon must information be destroyed?",
+    "ground_truth": "Either party may terminate with thirty (30) days prior written notice, and Confidential Information must be returned or destroyed within ten (10) business days with written certification.",
+    "expected_source": "sample_nda.md"
+  },
+  {
+    "question": "What is the aggregate liability cap and which governing law applies?",
+    "ground_truth": "Each party's aggregate liability is capped at USD 250,000 (except willful breach of Section 3), and the Agreement is governed by the laws of the State of Delaware.",
+    "expected_source": "sample_nda.md"
+  },
+  {
+    "question": "What types of items are included as Confidential Information?",
+    "ground_truth": "Confidential Information includes source code, client rosters, pricing schedules, architecture diagrams, audit logs, and business plans marked or reasonably understood as confidential.",
+    "expected_source": "sample_nda.md"
+  }
+]
