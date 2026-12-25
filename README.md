@@ -217,7 +217,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
+Interactive OpenAPI docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) *(available while the backend is running locally)*
 
 **3. Start the frontend**
 ```powershell
@@ -225,7 +225,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`
+Open [http://localhost:5173](http://localhost:5173) *(available while the frontend is running locally)*
 
 ---
 
