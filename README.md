@@ -9,7 +9,6 @@
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Frontend-3178C6?logo=typescript&logoColor=white)
 ![Qdrant](https://img.shields.io/badge/Qdrant-Vector%20DB-DC244C)
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 ![ONNX](https://img.shields.io/badge/ONNX-Runtime-005CED)
 ![Tests](https://img.shields.io/badge/pytest-14%20passing-10B981)
 ![License](https://img.shields.io/badge/License-MIT-slate)
@@ -39,11 +38,11 @@ An enterprise **Retrieval-Augmented Generation (RAG)** platform that turns unstr
 
 ## Key Features
 
-- **Multi-format Document Ingestion:** Upload multiple `PDF`, `DOCX`, `TXT`, `MD` files or public web URLs (with basic SSRF protection). Includes page-by-page extraction via PyMuPDF and optional **RapidOCR** fallback for scanned PDFs.
+- **Multi-format Document Ingestion:** Upload multiple `PDF`, `DOCX`, `TXT`, `MD` files or public web URLs (with basic SSRF protection). Extracts text page-by-page via PyMuPDF for exact page citations.
 - **Structure-Aware Chunking:** Tracks section headings and exact page numbers while splitting on sentence boundaries with word-aligned overlap for cleaner legal citations.
 - **Two-Stage Hybrid Retrieval:** Toggle live between **Hybrid (RRF)**, **Vector Only**, and **BM25 Only**, with optional **ONNX Cross-Encoder Reranking**.
 - **Verifiable Citations & Evidence Drawer:** Clickable inline `[1]` badges open a side panel displaying the exact quoted snippet, page number, section title, access role, and **`Rerank / RRF / Vector / BM25`** scores.
-- **Real-Time SSE Streaming & Caching:** Streams responses token-by-token over Server-Sent Events with Redis-compatible TTL response caching (automatically invalidated on document upload or deletion).
+- **Real-Time SSE Streaming & Caching:** Streams responses token-by-token over Server-Sent Events with in-memory TTL response caching (automatically invalidated on document upload or deletion).
 - **Security & Guardrails:** HS256 JWT authentication, PBKDF2-SHA256 salted password hashing, server-side RBAC enforcement, two-layer prompt-injection defense, and automatic refusal when context is insufficient.
 - **RAGAS-Style Evaluation & LLMOps Dashboard:** Interactive **Recharts** dashboard comparing `Vector Only`, `BM25 Only`, `Hybrid (RRF)`, and `Hybrid + Rerank` across *Faithfulness*, *Answer Relevancy*, *Context Precision*, and *Context Recall*, plus live latency, TTFT, and cache-hit telemetry.
 
@@ -122,7 +121,7 @@ Evaluated on the starter golden dataset ([`backend/eval_datasets/sample_nda_eval
   PDF / DOCX / TXT / MD / Web URL
                  │
                  ▼
-    Page-Aware Parser (+ optional RapidOCR fallback)
+    Page-Aware Parser (PyMuPDF / python-docx / BeautifulSoup4)
                  │
                  ▼
     Structure-Aware Chunker (section headings + page numbers)
@@ -162,12 +161,12 @@ Evaluated on the starter golden dataset ([`backend/eval_datasets/sample_nda_eval
 |---|---|
 | **Backend & API** | Python 3.13, FastAPI, Uvicorn, Pydantic v2, Pydantic Settings, SQLAlchemy 2, SSE |
 | **AI & RAG Pipeline** | Groq API (`openai/gpt-oss-120b`), Google Gemini API (`gemini-2.5-flash`), FastEmbed (ONNX Runtime), `BAAI/bge-small-en-v1.5`, `Xenova/ms-marco-MiniLM-L-6-v2`, `rank-bm25`, Reciprocal Rank Fusion (RRF) |
-| **Document Parsing & OCR** | PyMuPDF (`pymupdf`), `python-docx`, BeautifulSoup4, HTTPX, RapidOCR *(optional)* |
-| **Vector DB & Storage** | Qdrant (`local` disk mode or Qdrant Cloud), SQLite *(dev)* / PostgreSQL *(Docker / Neon)*, In-memory TTL Cache *(dev)* / Redis *(Docker / Upstash)* |
-| **Security & Guardrails** | HS256 JWT (`hmac`/`sha256`), PBKDF2-SHA256 password hashing, Server-side RBAC, Groq `meta-llama/llama-prompt-guard-2-86m` |
-| **Evaluation & Testing** | RAGAS-style LLM-as-judge evaluation suite (Gemini preferred), `pytest`, `pytest-asyncio` |
+| **Document Parsing** | PyMuPDF (`pymupdf`), `python-docx`, BeautifulSoup4, HTTPX |
+| **Vector DB & Storage** | Qdrant (local disk mode), SQLite, In-memory TTL Cache |
+| **Security & Guardrails** | HS256 JWT (`hmac`/`sha256`), PBKDF2-SHA256 password hashing, Server-side RBAC, Groq `meta-llama/llama-prompt-guard-2-86m`, Regex heuristics |
+| **Evaluation & Testing** | Custom RAGAS-style LLM-as-judge suite (`gemini-2.5-flash`), `pytest`, `pytest-asyncio` |
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Recharts, Lucide Icons |
-| **DevOps & Deployment** | Docker, Docker Compose, Nginx, GitHub, Vercel / Render / Hugging Face Spaces |
+| **Tooling** | Git, GitHub |
 
 ---
 
@@ -186,7 +185,6 @@ Evaluated on the starter golden dataset ([`backend/eval_datasets/sample_nda_eval
 │   │   └── main.py           # FastAPI app, CORS, truststore SSL, startup lifespan
 │   ├── eval_datasets/        # Starter golden Q&A dataset for ablation benchmarks
 │   ├── tests/                # Unit & end-to-end API/RBAC/guardrail tests (14 tests)
-│   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -194,19 +192,14 @@ Evaluated on the starter golden dataset ([`backend/eval_datasets/sample_nda_eval
 │   │   ├── api.ts            # Typed fetch + SSE client with JWT Bearer auth
 │   │   ├── types.ts
 │   │   └── App.tsx
-│   ├── Dockerfile
-│   └── nginx.conf
+│   └── package.json
 ├── sample_docs/              # Synthetic sample NDA for quick testing
-├── docker-compose.yml        # Full stack: Qdrant + Postgres + Redis + FastAPI + React/Nginx
-├── DEPLOYMENT.md             # Free-tier cloud deployment guide
 └── .env.example
 ```
 
 ---
 
 ## Quick Start
-
-### Option A: Local Development (No Docker Required)
 
 **1. Configure environment variables**
 ```powershell
@@ -233,12 +226,6 @@ npm install
 npm run dev
 ```
 Open `http://localhost:5173`
-
-### Option B: Docker Compose (Full Stack)
-```bash
-docker compose up --build
-```
-Starts **Qdrant**, **PostgreSQL**, **Redis**, **FastAPI**, and **React/Nginx** on `http://localhost:3000`.
 
 ---
 
@@ -295,17 +282,12 @@ npm run build
 
 ---
 
-## Deployment
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for a step-by-step free-tier cloud deployment guide using **Qdrant Cloud**, **Neon (PostgreSQL)**, **Upstash (Redis)**, **Render / Hugging Face Spaces**, and **Vercel**.
-
----
-
 ## Future Improvements
 
-- [ ] Multi-tenant organization workspaces & Alembic database migrations
+- [ ] Containerize & verify full-stack deployment (`Docker`, `PostgreSQL`, `Redis`, `Qdrant Cloud`)
+- [ ] Enable & benchmark OCR for scanned PDFs
+- [ ] Multi-tenant organization workspaces & database migrations
 - [ ] API rate limiting and audit logging
-- [ ] Async ingestion queue (Celery / ARQ) for very large document batches
 - [ ] Larger multi-document evaluation corpus & automated CI benchmark regression checks
 
 ---
